@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>moviewithadi - Movies dekho</title>
+  <style>
+:root {
+  --bg: #0b0d17;
+  --card: #151827;
+  --text: #f4f5fb;
+  --muted: #a3a8c0;
+  --pink: #ff2e63;
+  --violet: #7b2ff7;
+  --grad: linear-gradient(135deg, var(--violet), var(--pink));
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.5;
+}
+body.no-scroll { overflow: hidden; }
+[hidden] { display: none !important; }
+
+/* Navbar */
+.navbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 16px 5%;
+  background: linear-gradient(to bottom, rgba(11,13,23,.95), transparent);
+  transition: background .3s;
+}
+.navbar.scrolled { background: rgba(11,13,23,.97); }
+.logo { font-size: 1.5rem; font-weight: 800; color: var(--text); text-decoration: none; }
+.logo span {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.navbar nav { display: flex; gap: 22px; }
+.navbar nav a { color: var(--muted); text-decoration: none; }
+.navbar nav a:hover { color: var(--text); }
+#search {
+  margin-left: auto;
+  width: 240px;
+  padding: 9px 16px;
+  border-radius: 30px;
+  border: 1px solid #2c3048;
+  background: rgba(21,24,39,.85);
+  color: var(--text);
+  outline: none;
+}
+#search:focus { border-color: var(--pink); }
+
+/* Hero banner */
+.hero {
+  position: relative;
+  min-height: 88vh;
+  display: flex;
+  align-items: flex-end;
+  padding: 120px 5% 70px;
+  overflow: hidden;
+}
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background-color: #1b1438;
+  background-position: center;
+  background-size: cover;
+}
+.hero-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, rgba(11,13,23,.95) 20%, rgba(11,13,23,.35) 70%),
+    linear-gradient(to top, var(--bg), transparent 45%);
+}
+.hero-content { position: relative; max-width: 560px; }
+.tag {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 4px;
+  background: var(--grad);
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.hero h1 { font-size: clamp(2.6rem, 8vw, 5rem); line-height: 1.1; margin: 14px 0 8px; }
+.meta { color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+.desc { font-size: 1.05rem; margin-bottom: 26px; }
+.buttons { display: flex; gap: 14px; flex-wrap: wrap; }
+.btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 13px 32px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text);
+  transition: transform .2s, box-shadow .2s;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn-play { background: var(--grad); }
+.btn-play:hover { box-shadow: 0 10px 28px rgba(255,46,99,.45); }
+.btn-info { background: rgba(255,255,255,.16); }
+
+/* Movie cards (YouTube jaisa: thumbnail ke niche title) */
+.row { padding: 20px 5% 70px; min-height: 45vh; }
+.row h2 { margin-bottom: 20px; border-left: 4px solid var(--pink); padding-left: 12px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+.card {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #2a1758, #5a1740);
+  transition: transform .25s, box-shadow .25s;
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .play-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2.6rem;
+  background: rgba(0,0,0,.4);
+  opacity: 0;
+  transition: opacity .25s;
+}
+.card:hover .thumb, .card:focus-visible .thumb {
+  transform: scale(1.04);
+  box-shadow: 0 14px 34px rgba(123,47,247,.45);
+}
+.card:hover .play-icon, .card:focus-visible .play-icon { opacity: 1; }
+.card h3 { margin-top: 12px; font-size: 1.05rem; }
+.card p { color: var(--muted); font-size: .85rem; }
+.empty { color: var(--muted); }
+
+/* Footer */
+footer { text-align: center; padding: 30px 5%; border-top: 1px solid #20243a; color: var(--muted); }
+
+/* Video player popup */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0,0,0,.88);
+  display: flex;
+  overflow-y: auto;
+  padding: 20px;
+}
+.modal-box {
+  position: relative;
+  width: min(900px, 100%);
+  margin: auto;
+  background: var(--card);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.screen { aspect-ratio: 16 / 9; background: #000; }
+.screen iframe { width: 100%; height: 100%; border: 0; display: block; }
+.modal-info { padding: 20px 24px 26px; }
+.modal-info h3 { font-size: 1.6rem; }
+.modal-info a { display: inline-block; margin-top: 14px; color: var(--pink); }
+.close {
+  position: absolute;
+  top: 10px; left: 10px;
+  z-index: 2;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0,0,0,.75);
+  color: #fff;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .navbar { flex-wrap: wrap; gap: 10px 18px; }
+  .navbar nav { margin-left: auto; }
+  #search { width: 100%; }
+  .hero { min-height: 78vh; padding-bottom: 40px; }
+  .grid { grid-template-columns: 1fr; }
+  .modal { padding: 8px; }
+}
+
+/* Banner slider */
+.hero-bg { transition: opacity .6s; }
+.hero-content { transition: opacity .6s; }
+.hero.fading .hero-bg, .hero.fading .hero-content { opacity: 0; }
+.dots { position: absolute; right: 5%; bottom: 34px; display: flex; gap: 8px; }
+.dots button {
+  width: 10px; height: 10px;
+  border: 0; border-radius: 10px;
+  background: rgba(255,255,255,.35);
+  cursor: pointer;
+  transition: width .3s;
+}
+.dots button.active { width: 30px; background: var(--grad); }
+@media (max-width: 640px) { .dots { left: 5%; right: auto; bottom: 14px; } }
+  </style>
+</head>
+<body>
+  <header class="navbar" id="navbar">
+    <a href="#home" class="logo">movie<span>with</span>adi</a>
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#movies">Movies</a>
+    </nav>
+    <input type="search" id="search" placeholder="Movie search karo..." aria-label="Movie search">
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-bg" id="heroBg"></div>
+      <div class="hero-content">
+        <p class="tag">AR streaming</p>
+        <h1 id="heroTitle"></h1>
+        <p class="meta" id="heroMeta"></p>
+        <p class="desc" id="heroDesc"></p>
+        <div class="buttons">
+          <button class="btn btn-play" id="heroPlay">&#9654; Play</button>
+          <button class="btn btn-info" id="heroInfo">More Info</button>
+        </div>
+      </div>
+      <div class="dots" id="dots"></div>
+    </section>
+
+    <section class="row" id="movies">
+      <h2>Latest Movies</h2>
+      <div class="grid" id="movieGrid">
+
+        <!-- =====================================================
+             NAYI MOVIE ADD KARNI HO TO:
+             "MOVIE START" se "MOVIE END" tak copy karo,
+             uske niche paste karo, phir ye 5 cheeze badlo:
+             1. data-link   = movie ka Google Drive link
+             2. img src     = thumbnail image ka naam
+             3. h3          = movie ka title
+             4. class meta  = saal, type, quality
+             5. class info  = description
+             Har movie upar wale banner slider me bhi apne aap aayegi.
+             ===================================================== -->
+
+        <!-- MOVIE START -->
+        <article class="card" tabindex="0" role="button"
+                 data-link="https://drive.google.com/file/d/171xbpCScjG012YDULZ8mktnT4NbXWnwh/view?usp=drivesdk">
+          <div class="thumb">
+            <img src="image/scene poster.webp" alt="">
+            <span class="play-icon">&#9654;</span>
+          </div>
+          <h3>Scene</h3>
+          <p class="meta">2026 &bull; Drama &bull; HD</p>
+          <p class="info" hidden>An unconventional cop, Inbaraj, takes on a mysterious murder case involving a dangerous killer. With an unusual team, he faces shocking twists, clever mysteries and unexpected challenges.</p>
+        </article>
+        <!-- MOVIE END -->
+
+        <!-- ALPHA: official platform (Netflix) par khulti hai -->
+        <article class="card" tabindex="0" role="button"
+                 data-link="https://drive.google.com/file/d/1u_tAFtu_swDU_Bg9moPJrVb1K0Np-Dqt/view?usp=drivesdk">
+          <div class="thumb">
+            <img src="image/alpha.jpg" alt="alpha movie poster">
+            <span class="play-icon">&#8599;</span>
+          </div>
+          <h3>Alpha</h3>
+          <p class="meta">2026 &bull; Action &bull; HD</p>
+          <p class="info" hidden>Sita, a genetically enhanced assassin, discovers shocking secrets about her past and joins forces with her twin sister Durga to uncover a secret military conspiracy. </p>
+        </article>
+
+        <!-- Nayi movie yahan paste karo -->
+
+      </div>
+      <p class="empty" id="empty" hidden>Is naam ki koi movie nahi mili.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p class="logo">movie<span>with</span>adi</p>
+    <p>&copy; <span id="year"></span> moviewithadi</p>
+  </footer>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-box">
+      <button class="close" id="close" aria-label="Band karo">&times;</button>
+      <div class="screen" id="screen"></div>
+      <div class="modal-info">
+        <h3 id="modalTitle"></h3>
+        <p class="meta" id="modalMeta"></p>
+        <p id="modalDesc"></p>
+        <a id="driveLink" target="_blank" rel="noopener">Video nahi chal raha? Drive me kholo</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+const $ = (id) => document.getElementById(id);
+const modal = $("modal");
+const cards = [...document.querySelectorAll("#movieGrid .card")];
+let lastFocus = null;
+
+// Card ke andar se movie ki details padhta hai
+function getMovie(card) {
+  const text = (sel) => card.querySelector(sel)?.textContent.trim() || "";
+  const link = (card.dataset.link || "").trim();
+  const id = link.match(/\/d\/([\w-]+)|[?&]id=([\w-]+)/);
+  return {
+    title: text("h3"),
+    meta: text(".meta"),
+    description: text(".info"),
+    thumbnail: card.querySelector("img")?.getAttribute("src") || "",
+    link,
+    player: id ? `https://drive.google.com/file/d/${id[1] || id[2]}/preview` : link
+  };
+}
+
+function openPlayer(movie) {
+  // Netflix website ke andar nahi chalta, isliye naye tab me khulta hai
+  if (movie.link.startsWith("https://www.netflix.com/")) {
+    window.open(movie.link, "_blank", "noopener");
+    return;
+  }
+  lastFocus = document.activeElement;
+  const iframe = document.createElement("iframe");
+  iframe.src = movie.player;
+  iframe.title = movie.title;
+  iframe.allow = "autoplay; fullscreen";
+  iframe.allowFullscreen = true;
+
+  $("screen").replaceChildren(iframe);
+  $("modalTitle").textContent = movie.title;
+  $("modalMeta").textContent = movie.meta;
+  $("modalDesc").textContent = movie.description;
+  $("driveLink").href = movie.link;
+
+  modal.hidden = false;
+  document.body.classList.add("no-scroll");
+  $("close").focus();
+}
+
+function closePlayer() {
+  modal.hidden = true;
+  $("screen").replaceChildren(); // video band ho jata hai
+  document.body.classList.remove("no-scroll");
+  if (lastFocus) lastFocus.focus();
+}
+
+cards.forEach((card) => {
+  const play = () => openPlayer(getMovie(card));
+  card.addEventListener("click", play);
+  card.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); play(); }
+  });
+});
+
+// ===== THUMBNAIL =====
+// Pehle aapki image try hoti hai (.jpg / .jpeg / .png),
+// wo na mile to Google Drive video ka apna thumbnail lagta hai.
+function loadThumbnail(card) {
+  const img = card.querySelector("img");
+  if (!img) return;
+  const src = img.getAttribute("src") || "";
+  const base = src.replace(/\.(jpe?g|png|webp)$/i, "");
+  const id = getMovie(card).player.match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+  const list = [src, ...[".jpg", ".jpeg", ".png", ".JPG", ".jpg.jpg", ".webp"].map((ext) => base + ext)];
+  if (id) list.push(`https://drive.google.com/thumbnail?id=${id[1]}&sz=w1280`);
+
+  img.hidden = true;
+  const tryNext = (i) => {
+    if (i >= list.length) return; // kuch nahi mila, gradient dikhega
+    const test = new Image();
+    test.onload = () => {
+      img.src = list[i];
+      img.hidden = false;
+      if (cards[current] === card) showSlide(current); // banner bhi update
+    };
+    test.onerror = () => tryNext(i + 1);
+    test.src = list[i];
+  };
+  tryNext(0);
+}
+
+// ===== BANNER SLIDER =====
+// Niche movie section ki har movie banner me apne aap aa jati hai.
+const SLIDE_TIME = 6000; // 6000 = 6 second
+const hero = $("home");
+let current = 0;
+let timer = null;
+
+function showSlide(index) {
+  current = (index + cards.length) % cards.length;
+  const movie = getMovie(cards[current]);
+  $("heroTitle").textContent = movie.title;
+  $("heroMeta").textContent = movie.meta;
+  $("heroDesc").textContent = movie.description;
+  const img = cards[current].querySelector("img");
+  $("heroBg").style.backgroundImage = img && !img.hidden ? `url("${movie.thumbnail}")` : "none";
+  [...$("dots").children].forEach((dot, i) => dot.classList.toggle("active", i === current));
+}
+
+function changeSlide(index) {
+  hero.classList.add("fading");
+  setTimeout(() => {
+    showSlide(index);
+    hero.classList.remove("fading");
+  }, 600);
+}
+
+function startSlider() {
+  clearInterval(timer);
+  if (cards.length < 2) return;
+  timer = setInterval(() => {
+    if (modal.hidden) changeSlide(current + 1); // video chalte waqt slide ruki rahegi
+  }, SLIDE_TIME);
+}
+
+if (cards.length) {
+  if (cards.length > 1) {
+    cards.forEach((card, i) => {
+      const dot = document.createElement("button");
+      dot.setAttribute("aria-label", `Slide ${i + 1}`);
+      dot.addEventListener("click", () => { changeSlide(i); startSlider(); });
+      $("dots").appendChild(dot);
+    });
+  }
+  showSlide(0);
+  cards.forEach(loadThumbnail);
+  startSlider();
+  $("heroPlay").addEventListener("click", () => openPlayer(getMovie(cards[current])));
+}
+$("heroInfo").addEventListener("click", () => $("movies").scrollIntoView());
+
+$("search").addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  let found = 0;
+  cards.forEach((card) => {
+    const match = getMovie(card).title.toLowerCase().includes(q);
+    card.hidden = !match;
+    if (match) found++;
+  });
+  $("empty").hidden = found > 0;
+  if (q) $("movies").scrollIntoView();
+});
+
+$("close").addEventListener("click", closePlayer);
+modal.addEventListener("click", (e) => { if (e.target === modal) closePlayer(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !modal.hidden) closePlayer();
+});
+
+window.addEventListener("scroll", () => {
+  $("navbar").classList.toggle("scrolled", window.scrollY > 40);
+});
+
+$("year").textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
